@@ -1,0 +1,48 @@
+name: 毎日の価格チェック
+
+on:
+  schedule:
+    - cron: "0 0 * * *"   # 毎日 9:00（日本時間）。GitHub の混雑で数十分遅れることがあります
+  workflow_dispatch:       # Actions 画面から手動でも実行できる
+
+concurrency:
+  group: price-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      # 価格履歴（SQLite）を前回の実行から引き継ぐ。
+      # 公開リポジトリにコミットせず、Actions のキャッシュに保存する
+      - name: 価格履歴を復元
+        uses: actions/cache/restore@v4
+        with:
+          path: data
+          key: prices-db-${{ github.run_id }}
+          restore-keys: prices-db-
+
+      - name: 価格チェック
+        env:
+          WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          WISHLIST_URL: ${{ vars.WISHLIST_URL || 'https://www.amazon.co.jp/hz/wishlist/ls/1D47DVCR62O9I' }}
+        run: |
+          # 終了コード 1 は「新しい通知あり」なので成功扱い。2 は取得失敗
+          python main.py "$WISHLIST_URL" --summary || [ $? -eq 1 ]
+
+      - name: 価格履歴を保存
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: data
+          key: prices-db-${{ github.run_id }}
