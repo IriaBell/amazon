@@ -43,6 +43,8 @@ WEBHOOK_URL=https://discord.com/api/webhooks/... python main.py <リストのURL
 3. 別のリストを調べる場合は、同じ画面の Variables に `WISHLIST_URL` を追加
 4. 「Actions」タブ →「毎日の価格チェック」→「Run workflow」で手動実行して動作を確認
 
+Secret `DISCORD_WEBHOOK_URL` が登録されていないと、実行は最初のステップでエラーになります。
+
 価格履歴はリポジトリにはコミットせず、Actions のキャッシュで次回に引き継ぎます。7 日以上実行しないとキャッシュが消え、履歴は最初からになります。
 
 ## 注意
